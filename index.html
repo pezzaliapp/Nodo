@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Nodo — sciogli un problema</title>
+<meta name="description" content="Porta un problema, esce un piano. Cinque leggi (Kidlin, Murphy, Gilbert, Wilson, Falkland) lo sciolgono passo dopo passo." />
+<meta name="theme-color" content="#0e1a1f" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Nodo" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0e1a1f; --ink-2:#13242b; --ink-3:#1a3038;
+    --bone:#f2ede4; --bone-dim:#9aa6a3; --line:rgba(242,237,228,.12);
+    --accent:#34d6c4; --soft:rgba(52,214,196,.14);
+    --ease:cubic-bezier(.22,.61,.36,1);
+    --serif:"Instrument Serif",Georgia,serif;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+    --sans:"Inter",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--ink);color:var(--bone);font-family:var(--sans);-webkit-font-smoothing:antialiased;
+    transition:background .8s var(--ease);overscroll-behavior-y:none}
+  .grain{position:fixed;inset:0;pointer-events:none;opacity:.045;z-index:90;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .glow{position:fixed;left:50%;top:0;width:140vmax;height:120vmax;transform:translate(-50%,-55%);
+    pointer-events:none;z-index:0;background:radial-gradient(circle,var(--soft) 0%,transparent 55%);
+    transition:background .8s var(--ease)}
+  #bar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:80;
+    transition:width .5s var(--ease),background .8s var(--ease)}
+
+  #app{position:relative;z-index:1;min-height:100%;max-width:620px;margin:0 auto;
+    display:flex;flex-direction:column;
+    padding:max(26px,env(safe-area-inset-top)) 24px max(34px,env(safe-area-inset-bottom))}
+  .screen{flex:1;display:flex;flex-direction:column;animation:enter .55s var(--ease)}
+  @keyframes enter{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+  @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+  /* top crumb */
+  .crumb{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--bone-dim);min-height:30px}
+  .crumb .back{background:none;border:none;color:var(--bone-dim);cursor:pointer;font-family:var(--mono);
+    font-size:11px;letter-spacing:.14em;padding:6px 0;display:flex;align-items:center;gap:7px}
+  .crumb .back:hover{color:var(--bone)}
+  .crumb .step{color:var(--accent);transition:color .8s var(--ease)}
+
+  /* ---- HOME ---- */
+  .wordmark{font-family:var(--serif);font-size:clamp(54px,18vw,96px);line-height:.9;margin:8px 0 4px}
+  .tagline{font-family:var(--serif);font-style:italic;font-size:clamp(18px,5.4vw,26px);color:var(--bone-dim);
+    margin-bottom:30px}
+  .field-label{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--accent);margin-bottom:12px;transition:color .8s var(--ease)}
+  textarea,input.txt{width:100%;background:var(--ink-2);border:1px solid var(--line);border-radius:14px;
+    color:var(--bone);font-family:var(--sans);font-size:17px;line-height:1.5;padding:16px;resize:none;
+    transition:border-color .25s,box-shadow .25s;outline:none}
+  textarea:focus,input.txt:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--soft)}
+  textarea::placeholder,input.txt::placeholder{color:#5e6e6c}
+  .home-input{min-height:120px;font-family:var(--serif);font-size:22px;line-height:1.35}
+
+  .cta{width:100%;margin-top:18px;background:var(--bone);color:var(--ink);border:none;border-radius:100px;
+    font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;padding:17px;
+    cursor:pointer;transition:transform .25s var(--ease),opacity .25s,box-shadow .25s}
+  .cta:hover{transform:translateY(-2px);box-shadow:0 14px 40px rgba(0,0,0,.4)}
+  .cta:active{transform:scale(.98)}
+  .cta:disabled{opacity:.35;pointer-events:none}
+  .ghost{background:transparent;color:var(--bone);border:1px solid var(--line)}
+  .ghost:hover{box-shadow:none;border-color:var(--accent)}
+
+  .past{margin-top:38px}
+  .past h3{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--bone-dim);margin-bottom:14px;display:flex;justify-content:space-between}
+  .past .clear{background:none;border:none;color:#5e6e6c;font-family:var(--mono);font-size:10px;
+    letter-spacing:.1em;cursor:pointer;text-transform:uppercase}
+  .past .clear:hover{color:var(--accent)}
+  .nodecard{width:100%;text-align:left;background:var(--ink-2);border:1px solid var(--line);border-radius:14px;
+    padding:15px 16px;margin-bottom:10px;cursor:pointer;display:flex;flex-direction:column;gap:5px;
+    transition:border-color .2s,transform .2s}
+  .nodecard:hover{border-color:var(--accent);transform:translateX(3px)}
+  .nodecard .t{font-family:var(--serif);font-size:18px;line-height:1.25;color:var(--bone)}
+  .nodecard .d{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--bone-dim)}
+  .empty{color:#5e6e6c;font-size:14px;line-height:1.5;font-style:italic;font-family:var(--serif)}
+
+  /* ---- STEP ---- */
+  .law-name{font-family:var(--serif);font-size:clamp(30px,8vw,46px);line-height:1.02;margin:18px 0 2px}
+  .law-name em{font-style:italic;color:var(--accent);transition:color .8s var(--ease)}
+  .statement{font-family:var(--mono);font-size:12px;letter-spacing:.04em;line-height:1.7;color:var(--bone-dim);
+    border-left:2px solid var(--accent);padding-left:14px;margin:14px 0 22px;transition:border-color .8s var(--ease)}
+  .viz{height:88px;display:flex;align-items:center;justify-content:flex-start;margin:-4px 0 20px;opacity:.9}
+  .viz svg{height:78px;width:auto;max-width:100%;overflow:visible}
+  .prompt{font-size:19px;line-height:1.45;margin-bottom:16px;color:var(--bone)}
+  .prompt b{color:var(--accent);font-weight:500;transition:color .8s var(--ease)}
+  .sub{font-size:13.5px;color:var(--bone-dim);margin:-8px 0 16px;line-height:1.45}
+  .stepfields{display:grid;gap:18px}
+  .clarify{font-family:var(--serif);font-size:21px;min-height:84px}
+
+  .choice{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .opt{background:var(--ink-2);border:1px solid var(--line);border-radius:14px;padding:18px 16px;cursor:pointer;
+    text-align:left;color:var(--bone);transition:border-color .2s,background .2s,transform .2s}
+  .opt:hover{transform:translateY(-2px)}
+  .opt.sel{border-color:var(--accent);background:var(--soft)}
+  .opt .ot{font-family:var(--serif);font-size:21px;margin-bottom:4px}
+  .opt .os{font-size:12.5px;color:var(--bone-dim);line-height:1.4}
+
+  .spacer{flex:1;min-height:24px}
+  .actions{display:grid;gap:10px;margin-top:8px}
+  .skip{background:none;border:none;color:#5e6e6c;font-family:var(--mono);font-size:11px;letter-spacing:.12em;
+    text-transform:uppercase;cursor:pointer;padding:6px;text-align:center}
+  .skip:hover{color:var(--bone-dim)}
+
+  /* ---- VERDICT ---- */
+  .verdict-kicker{font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--accent);margin:6px 0 14px}
+  .verdict-head{font-family:var(--serif);font-size:clamp(28px,7.4vw,42px);line-height:1.08;margin-bottom:26px}
+  .vblock{opacity:0;animation:rise .6s var(--ease) forwards}
+  .vrow{display:grid;grid-template-columns:auto 1fr;gap:14px;padding:16px 0;border-top:1px solid var(--line)}
+  .vrow .vk{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--bone-dim);padding-top:4px;white-space:nowrap}
+  .vrow .vv{font-size:16px;line-height:1.5}
+  .vrow.key .vv{font-family:var(--serif);font-size:20px;line-height:1.3}
+  .vrow.key .vk{color:var(--accent)}
+  .vrow.do{background:var(--soft);border-radius:14px;border:none;padding:18px;margin:14px 0;
+    grid-template-columns:1fr}
+  .vrow.do .vk{color:var(--accent);margin-bottom:6px}
+  .vrow.do .vv{font-family:var(--serif);font-size:22px;line-height:1.25}
+  .synth{font-family:var(--serif);font-style:italic;font-size:18px;line-height:1.5;color:var(--bone);
+    margin:24px 0 8px;padding:18px;background:var(--ink-2);border-radius:14px}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--bone);
+    color:var(--ink);font-family:var(--mono);font-size:12px;letter-spacing:.08em;padding:12px 20px;border-radius:100px;
+    opacity:0;transition:all .35s var(--ease);z-index:95;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.15s!important}}
+</style>
+</head>
+<body>
+<div class="glow"></div><div class="grain"></div><div id="bar"></div>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------------- SAFE STORAGE (localStorage on device, in-memory fallback in sandbox) ---------------- */
+const Store = (() => {
+  let mem = {};
+  let ok = false;
+  try { const k='__t'; localStorage.setItem(k,'1'); localStorage.removeItem(k); ok=true; } catch(e){ ok=false; }
+  return {
+    get(key){ try{ return ok ? JSON.parse(localStorage.getItem(key)||'null') : (mem[key]??null);}catch(e){return null;} },
+    set(key,val){ try{ ok ? localStorage.setItem(key,JSON.stringify(val)) : (mem[key]=val);}catch(e){mem[key]=val;} }
+  };
+})();
+const KEY='nodo.saved.v1';
+const loadSaved = () => Store.get(KEY) || [];
+const saveAll = arr => Store.set(KEY, arr);
+
+/* ---------------- THE FIVE LAWS, IN WORKING ORDER ---------------- */
+const STEPS = [
+  { key:'clarify', law:'Kidlin', tag:'la chiarezza', accent:'#34d6c4', soft:'rgba(52,214,196,.14)',
+    statement:'Se scrivi il problema in modo chiaro, l\u2019hai gi\u00E0 risolto a met\u00E0.',
+    viz:'kidlin',
+    prompt:'Riscrivi il problema in <b>una frase sola</b>.',
+    sub:'Niente contesto, niente scuse. Solo il nodo, nella sua forma pi\u00F9 nuda.' },
+  { key:'murphy', law:'Murphy', tag:'il caos', accent:'#ff5a36', soft:'rgba(255,90,54,.15)',
+    statement:'Se qualcosa pu\u00F2 andare storto, andr\u00E0 storto.',
+    viz:'murphy',
+    prompt:'Cosa pu\u00F2 <b>andare storto</b>?',
+    sub:'Nomina il rischio pi\u00F9 probabile \u2014 e cosa farai se accade.' },
+  { key:'gilbert', law:'Gilbert', tag:'la responsabilit\u00E0', accent:'#f2b705', soft:'rgba(242,183,5,.15)',
+    statement:'Quando accetti un compito, trovare il modo migliore \u00E8 affar tuo.',
+    viz:'gilbert',
+    prompt:'Qual \u00E8 il primo passo che dipende <b>solo da te</b>?',
+    sub:'Uno, concreto, che puoi fare entro 48 ore. Senza aspettare nessuno.' },
+  { key:'wilson', law:'Wilson', tag:'la conoscenza', accent:'#8b7df2', soft:'rgba(139,125,242,.16)',
+    statement:'Metti al primo posto sapere e ingegno: il resto arriva.',
+    viz:'wilson',
+    prompt:'Cosa ti manca di <b>sapere</b> per risolverlo?',
+    sub:'La competenza o l\u2019informazione che ancora non hai. E, se lo sai, dove trovarla.' },
+  { key:'falkland', law:'Falkland', tag:'la quiete', accent:'#9db17c', soft:'rgba(157,177,124,.17)',
+    statement:'Quando non serve decidere, allora serve non decidere.',
+    viz:'falkland',
+    prompt:'Devi davvero decidere <b>oggi</b>?' }
+];
+
+/* ---------------- KINETIC VISUALS ---------------- */
+function viz(kind){
+  if(kind==='murphy') return `<svg viewBox="0 0 200 90"><g stroke="var(--accent)" stroke-width="2" fill="none" opacity=".3"><rect x="20" y="56" width="22" height="22" rx="3"/><rect x="48" y="56" width="22" height="22" rx="3"/><rect x="76" y="56" width="22" height="22" rx="3"/></g><rect x="104" y="56" width="22" height="22" rx="3" fill="var(--accent)"><animateTransform attributeName="transform" type="rotate" from="0 115 67" to="92 115 100" dur="1.4s" begin="0.5s;m.end+2.5s" id="m" calcMode="spline" keySplines="0.5 0 0.8 1" fill="freeze"/><animate attributeName="y" values="56;56;94" keyTimes="0;.5;1" dur="1.4s" begin="0.5s;m.end+2.5s" fill="freeze"/></rect></svg>`;
+  if(kind==='kidlin') return `<svg viewBox="0 0 200 90"><defs><filter id="bl"><feGaussianBlur stdDeviation="4"><animate attributeName="stdDeviation" values="5;5;0" keyTimes="0;.35;1" dur="2.4s" begin="0.4s;k.end+2s" fill="freeze" id="k"/></feGaussianBlur></filter></defs><g filter="url(#bl)" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"><path d="M24 32 h120"/><path d="M24 46 h88"/><path d="M24 60 h120"/></g></svg>`;
+  if(kind==='gilbert') return `<svg viewBox="0 0 200 90"><g stroke="var(--accent)" stroke-width="2.6" fill="none" stroke-linecap="round" transform="translate(100 45)"><circle r="30"/><circle r="8.5" fill="var(--accent)" stroke="none"/><line x1="0" y1="-8.5" x2="0" y2="-30"/><line x1="-7.4" y1="4.3" x2="-26" y2="15"/><line x1="7.4" y1="4.3" x2="26" y2="15"/><animateTransform attributeName="transform" type="rotate" values="0;-24;0" dur="4s" repeatCount="indefinite" additive="sum" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1"/></g></svg>`;
+  if(kind==='wilson') return `<svg viewBox="0 0 200 90"><line x1="18" y1="76" x2="182" y2="76" stroke="var(--line)" stroke-width="1.5"/><path d="M24 76 C 70 74, 108 60, 176 14" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="210" stroke-dashoffset="210"><animate attributeName="stroke-dashoffset" from="210" to="0" dur="2.1s" begin="0.4s;w.end+2.5s" fill="freeze" id="w" calcMode="spline" keySplines="0.3 0 0.3 1"/></path><circle cx="176" cy="14" r="5.5" fill="var(--accent)"><animate attributeName="r" values="5.5;8;5.5" dur="1.4s" begin="2.5s" repeatCount="indefinite"/></circle></svg>`;
+  if(kind==='falkland') return `<svg viewBox="0 0 200 90"><line x1="100" y1="8" x2="100" y2="14" stroke="var(--bone-dim)" stroke-width="2"/><g><line x1="100" y1="10" x2="100" y2="70" stroke="var(--accent)" stroke-width="2"/><circle cx="100" cy="74" r="8" fill="var(--accent)"/><animateTransform attributeName="transform" type="rotate" calcMode="spline" values="32 100 10;-26 100 10;18 100 10;-10 100 10;0 100 10" keyTimes="0;.28;.55;.8;1" keySplines="0.4 0 0.6 1;0.4 0 0.6 1;0.4 0 0.6 1;0.4 0 0.6 1" dur="4.5s" begin="0.4s;f.end+3s" fill="freeze" id="f"/></g></svg>`;
+  return '';
+}
+
+/* ---------------- STATE ---------------- */
+let state = blank();
+function blank(){ return {clarify:'',murphy_risk:'',murphy_plan:'',gilbert:'',wilson_what:'',wilson_where:'',decide:'',wait:''}; }
+let view = 'home'; // home | step:N | verdict
+let stepIndex = 0;
+
+const app = document.getElementById('app');
+const bar = document.getElementById('bar');
+const meta = document.querySelector('meta[name=theme-color]');
+
+function theme(accent, soft){
+  document.documentElement.style.setProperty('--accent', accent);
+  document.documentElement.style.setProperty('--soft', soft);
+  meta.setAttribute('content', accent);
+}
+function progress(p){ bar.style.width = (p*100)+'%'; }
+
+/* ---------------- RENDER ---------------- */
+function render(){
+  if(view==='home') return renderHome();
+  if(view==='verdict') return renderVerdict();
+  renderStep();
+}
+
+function renderHome(){
+  theme('#34d6c4','rgba(52,214,196,.14)'); progress(0);
+  const saved = loadSaved();
+  app.innerHTML = `<div class="screen">
+    <div class="crumb"><span>Nodo</span><span>5 leggi</span></div>
+    <h1 class="wordmark">Nodo</h1>
+    <div class="tagline">Porta un problema, esce un piano.</div>
+    <div class="field-label">Il nodo da sciogliere</div>
+    <textarea class="home-input" id="seed" placeholder="Scrivi qui cosa ti sta bloccando, anche in modo confuso\u2026"></textarea>
+    <button class="cta" id="begin" disabled>Sciogli il nodo \u2192</button>
+    <div class="past">
+      <h3><span>I tuoi nodi sciolti</span>${saved.length?'<button class="clear" id="clear">Svuota</button>':''}</h3>
+      ${saved.length ? saved.map((n,i)=>`<button class="nodecard" data-i="${i}">
+          <span class="t">${esc(n.clarify||n.seed)}</span>
+          <span class="d">${n.date} \u00B7 ${n.decide==='ora'?'agisci ora':'in attesa'}</span></button>`).join('')
+        : `<p class="empty">Ancora niente. Il primo problema che scrivi resta qui, sciolto.</p>`}
+    </div></div>`;
+
+  const seed = app.querySelector('#seed');
+  const begin = app.querySelector('#begin');
+  seed.value = state.seed || '';
+  const sync = ()=>{ begin.disabled = seed.value.trim().length<3; };
+  seed.addEventListener('input', sync); sync(); seed.focus();
+  begin.onclick = ()=>{ state = blank(); state.seed = seed.value.trim(); view='step'; stepIndex=0; render(); };
+  const clr = app.querySelector('#clear');
+  if(clr) clr.onclick = ()=>{ if(confirm('Cancellare tutti i nodi salvati?')){ saveAll([]); render(); } };
+  app.querySelectorAll('.nodecard').forEach(c=>c.onclick=()=>{ state = {...saved[c.dataset.i]}; view='verdict'; render(); });
+}
+
+function renderStep(){
+  const s = STEPS[stepIndex];
+  theme(s.accent, s.soft); progress((stepIndex+1)/(STEPS.length+1));
+  let fields = '';
+  if(s.key==='clarify'){
+    fields = `<textarea class="txt clarify" id="f1" placeholder="Il problema, in una frase\u2026">${esc(state.clarify)}</textarea>`;
+  } else if(s.key==='murphy'){
+    fields = `<textarea class="txt" id="f1" placeholder="Il rischio pi\u00F9 probabile\u2026">${esc(state.murphy_risk)}</textarea>
+      <input class="txt" id="f2" placeholder="\u2026e il mio piano B se accade" value="${esc(state.murphy_plan)}">`;
+  } else if(s.key==='gilbert'){
+    fields = `<textarea class="txt" id="f1" placeholder="Il primo passo che faccio io, entro 48 ore\u2026">${esc(state.gilbert)}</textarea>`;
+  } else if(s.key==='wilson'){
+    fields = `<textarea class="txt" id="f1" placeholder="Cosa devo imparare o scoprire\u2026">${esc(state.wilson_what)}</textarea>
+      <input class="txt" id="f2" placeholder="Dove posso impararlo (facoltativo)" value="${esc(state.wilson_where)}">`;
+  } else if(s.key==='falkland'){
+    fields = `<div class="choice">
+        <button class="opt ${state.decide==='ora'?'sel':''}" data-v="ora"><div class="ot">S\u00EC, ora</div><div class="os">Aspettare non aggiunge informazioni.</div></button>
+        <button class="opt ${state.decide==='dopo'?'sel':''}" data-v="dopo"><div class="ot">Pu\u00F2 aspettare</div><div class="os">Decidere oggi sarebbe sprecato.</div></button>
+      </div>
+      <input class="txt" id="fwait" placeholder="Rivedo la decisione il\u2026 / quando\u2026" value="${esc(state.wait)}" style="${state.decide==='dopo'?'':'display:none'}">`;
+  }
+  app.innerHTML = `<div class="screen">
+    <div class="crumb">
+      <button class="back" id="back">\u2190 ${stepIndex===0?'home':STEPS[stepIndex-1].law}</button>
+      <span class="step">Passo ${stepIndex+1} / ${STEPS.length}</span>
+    </div>
+    <h2 class="law-name">Legge di <em>${s.law}</em></h2>
+    <div class="statement">\u201C${s.statement}\u201D</div>
+    <div class="viz">${viz(s.viz)}</div>
+    <p class="prompt">${s.prompt}</p>
+    ${s.sub?`<p class="sub">${s.sub}</p>`:''}
+    <div class="stepfields">${fields}</div>
+    <div class="spacer"></div>
+    <div class="actions">
+      <button class="cta" id="nextBtn">${stepIndex===STEPS.length-1?'Vedi il piano \u2192':'Avanti \u2192'}</button>
+    </div></div>`;
+
+  app.querySelector('#back').onclick = ()=>{ collect(); if(stepIndex===0){view='home';} else {stepIndex--;} render(); };
+  const nextBtn = app.querySelector('#nextBtn');
+
+  if(s.key==='falkland'){
+    const waitInput = app.querySelector('#fwait');
+    app.querySelectorAll('.opt').forEach(o=>o.onclick=()=>{
+      state.decide=o.dataset.v;
+      app.querySelectorAll('.opt').forEach(x=>x.classList.toggle('sel',x===o));
+      waitInput.style.display = o.dataset.v==='dopo'?'':'none';
+      validate();
+    });
+    const validate=()=> nextBtn.disabled = !state.decide;
+    waitInput.addEventListener('input',()=>state.wait=waitInput.value);
+    validate();
+  } else {
+    const f1 = app.querySelector('#f1');
+    const need = (s.key==='clarify'||s.key==='gilbert'||s.key==='wilson'||s.key==='murphy');
+    const validate=()=> nextBtn.disabled = need && f1.value.trim().length<2;
+    f1.addEventListener('input', validate); validate();
+    setTimeout(()=>f1.focus(),120);
+    f1.addEventListener('keydown',e=>{ if(e.key==='Enter'&&f1.tagName==='INPUT'){e.preventDefault();nextBtn.click();} });
+  }
+
+  nextBtn.onclick = ()=>{
+    collect();
+    if(stepIndex===STEPS.length-1){ finish(); }
+    else { stepIndex++; render(); }
+  };
+}
+
+function collect(){
+  const v = id => { const el=app.querySelector(id); return el?el.value.trim():''; };
+  const s = STEPS[stepIndex];
+  if(s.key==='clarify') state.clarify=v('#f1');
+  if(s.key==='murphy'){ state.murphy_risk=v('#f1'); state.murphy_plan=v('#f2'); }
+  if(s.key==='gilbert') state.gilbert=v('#f1');
+  if(s.key==='wilson'){ state.wilson_what=v('#f1'); state.wilson_where=v('#f2'); }
+  if(s.key==='falkland') state.wait=v('#fwait');
+}
+
+function finish(){
+  state.date = new Date().toLocaleDateString('it-IT',{day:'2-digit',month:'short',year:'numeric'});
+  const arr = loadSaved(); arr.unshift({...state}); saveAll(arr.slice(0,50));
+  view='verdict'; render();
+}
+
+/* ---------------- VERDICT (the payoff) ---------------- */
+function synth(s){
+  let t = `Il nodo: \u00AB${low(s.clarify||s.seed)}\u00BB. `;
+  if(s.murphy_risk){ t += `Se ${low(s.murphy_risk)}, ${s.murphy_plan?`allora ${low(s.murphy_plan)}`:'tieni pronta una via d\u2019uscita'}. `; }
+  if(s.gilbert){ t += `Comincia da: ${low(s.gilbert)} \u2014 \u00E8 tuo, falla entro 48 ore. `; }
+  if(s.wilson_what){ t += `Per arrivarci ti serve ${low(s.wilson_what)}${s.wilson_where?` (${low(s.wilson_where)})`:''}. `; }
+  t += s.decide==='ora'
+      ? 'E decidi adesso: aspettare non porta informazioni nuove.'
+      : `Non decidere oggi: ${s.wait?`rivedi ${low(s.wait)}`:'rimanda'}, e lascia che le cose si chiariscano.`;
+  return t;
+}
+
+function renderVerdict(){
+  theme('#f2ede4','rgba(242,237,228,.10)'); progress(1);
+  const s = state;
+  const rows = [];
+  rows.push(`<div class="vrow key"><div class="vk">Il nodo</div><div class="vv">${esc(s.clarify||s.seed)}</div></div>`);
+  if(s.murphy_risk) rows.push(`<div class="vrow"><div class="vk">Rischio</div><div class="vv">${esc(s.murphy_risk)}${s.murphy_plan?` <span style="color:var(--bone-dim)">\u2192 piano B: ${esc(s.murphy_plan)}</span>`:''}</div></div>`);
+  if(s.gilbert) rows.push(`<div class="vrow do"><div class="vk">Fai questo per primo</div><div class="vv">${esc(s.gilbert)}</div></div>`);
+  if(s.wilson_what) rows.push(`<div class="vrow"><div class="vk">Da imparare</div><div class="vv">${esc(s.wilson_what)}${s.wilson_where?` <span style="color:var(--bone-dim)">\u00B7 ${esc(s.wilson_where)}</span>`:''}</div></div>`);
+  rows.push(`<div class="vrow"><div class="vk">Tempistica</div><div class="vv">${s.decide==='ora'?'Decidi ora.':`Aspetta${s.wait?` \u2014 rivedi ${esc(s.wait)}`:''}.`}</div></div>`);
+
+  app.innerHTML = `<div class="screen">
+    <div class="crumb"><button class="back" id="back">\u2190 home</button><span class="step" style="color:var(--bone-dim)">Il piano</span></div>
+    <div class="verdict-kicker">Nodo sciolto \u00B7 ${s.date||''}</div>
+    <h2 class="verdict-head">Ecco il tuo<br>piano.</h2>
+    <div class="vblock" style="animation-delay:.05s">${rows.join('')}</div>
+    <div class="synth vblock" style="animation-delay:.35s">${synth(s)}</div>
+    <div class="actions vblock" style="animation-delay:.55s">
+      <button class="cta" id="share">Copia il piano</button>
+      <button class="cta ghost" id="again">Sciogli un altro nodo</button>
+    </div></div>`;
+
+  app.querySelector('#back').onclick = ()=>{ view='home'; render(); };
+  app.querySelector('#again').onclick = ()=>{ state=blank(); view='home'; render(); };
+  app.querySelector('#share').onclick = async ()=>{
+    const txt = planText(s);
+    try{
+      if(navigator.share){ await navigator.share({title:'Il mio piano \u2014 Nodo', text:txt}); }
+      else { await navigator.clipboard.writeText(txt); toast('Piano copiato \u2713'); }
+    }catch(e){ try{ await navigator.clipboard.writeText(txt); toast('Piano copiato \u2713'); }catch(_){} }
+  };
+}
+
+function planText(s){
+  const L=[];
+  L.push('IL NODO: '+(s.clarify||s.seed));
+  if(s.murphy_risk) L.push('RISCHIO: '+s.murphy_risk+(s.murphy_plan?'  | Piano B: '+s.murphy_plan:''));
+  if(s.gilbert) L.push('PRIMO PASSO (entro 48h): '+s.gilbert);
+  if(s.wilson_what) L.push('DA IMPARARE: '+s.wilson_what+(s.wilson_where?' ('+s.wilson_where+')':''));
+  L.push('TEMPISTICA: '+(s.decide==='ora'?'decidi ora':'aspetta'+(s.wait?' \u2014 rivedi '+s.wait:'')));
+  L.push('\u2014 sciolto con Nodo, 5 leggi');
+  return L.join('\n');
+}
+
+/* ---------------- HELPERS ---------------- */
+function esc(t){ return (t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function low(t){ t=(t||'').trim(); return t? t.charAt(0).toLowerCase()+t.slice(1).replace(/[.\u3002]+$/,'') : t; }
+let toastT;
+function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),1900); }
+
+/* ---------------- PWA ---------------- */
+if('serviceWorker' in navigator){ addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }
+
+render();
+</script>
+</body>
+</html>
